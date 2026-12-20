@@ -1,4 +1,5 @@
 import { createContext, useState, useEffect, useCallback } from 'react';
+import { extractSpaceItems } from '../utils/spaces';
 
 export const PortfolioContext = createContext();
 
@@ -36,11 +37,17 @@ export const PortfolioProvider = ({ children }) => {
     fetchPortfolioData();
   }, [fetchPortfolioData]);
 
+  const getSpaceItems = useCallback(
+    (spaceFilter = 'all') => extractSpaceItems(portfolioItems, spaceFilter),
+    [portfolioItems]
+  );
+
   const value = {
     portfolioItems,
     loading,
     error,
     refetch: fetchPortfolioData,
+    getSpaceItems,
   };
 
   return <PortfolioContext.Provider value={value}>{children}</PortfolioContext.Provider>;

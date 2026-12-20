@@ -1,5 +1,6 @@
 import Home from '../pages/Home';
 import Portfolio from '../pages/Portfolio';
+import Spaces from '../pages/Spaces';
 import About from '../pages/About';
 import Contact from '../pages/Contact';
 import ProjectDetails from '../pages/ProjectDetails';
@@ -16,6 +17,14 @@ export const routes = [
   {
     path: '/portfolio/:projectId',
     element: ProjectDetails,
+  },
+  {
+    path: '/spaces',
+    element: Spaces,
+  },
+  {
+    path: '/spaces/:spaceType',
+    element: Spaces,
   },
   {
     path: '/about',

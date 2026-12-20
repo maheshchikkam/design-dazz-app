@@ -67,6 +67,16 @@ export default function Header() {
             Portfolio
           </NavLink>
           <NavLink
+            to="/spaces"
+            className={({ isActive }) =>
+              isActive
+                ? 'text-primary font-semibold'
+                : 'text-brown hover:text-primary transition-colors duration-200'
+            }
+          >
+            Spaces
+          </NavLink>
+          <NavLink
             to="/about"
             className={({ isActive }) =>
               isActive
@@ -148,6 +158,17 @@ export default function Header() {
                   onClick={closeMenu}
                 >
                   Portfolio
+                </NavLink>
+                <NavLink
+                  to="/spaces"
+                  className={({ isActive }) =>
+                    isActive
+                      ? 'text-primary font-bold'
+                      : 'text-brown hover:text-primary transition-colors duration-200'
+                  }
+                  onClick={closeMenu}
+                >
+                  Spaces
                 </NavLink>
                 <NavLink
                   to="/about"
