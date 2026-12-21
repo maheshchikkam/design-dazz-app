@@ -99,8 +99,8 @@ const ImageCarousel = ({ images = [], onAllLoaded }) => {
         />
 
         {/* CSS Watermark Overlay */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10 overflow-hidden">
-          <div className="transform -rotate-45 text-white/30 font-bold text-4xl md:text-6xl tracking-widest uppercase select-none drop-shadow-md whitespace-nowrap">
+        <div className="absolute bottom-3 left-3 pointer-events-none z-10">
+          <div className="text-black/75 bg-white/55 backdrop-blur-[2px] px-2.5 py-1 rounded text-xs font-semibold tracking-wider uppercase select-none">
             © Design Dazz
           </div>
         </div>
@@ -213,8 +213,8 @@ const ImageCarousel = ({ images = [], onAllLoaded }) => {
             />
 
             {/* Watermark Overlay in Fullscreen */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10 overflow-hidden">
-              <div className="transform -rotate-45 text-white/20 font-bold text-5xl md:text-7xl tracking-widest uppercase select-none drop-shadow-md whitespace-nowrap">
+            <div className="absolute bottom-3 left-3 pointer-events-none z-10">
+              <div className="text-black/75 bg-white/55 backdrop-blur-[2px] px-2.5 py-1 rounded text-xs font-semibold tracking-wider uppercase select-none">
                 © Design Dazz
               </div>
             </div>

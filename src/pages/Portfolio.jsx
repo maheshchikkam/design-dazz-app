@@ -68,8 +68,8 @@ const PortfolioCard = ({ item }) => {
         />
 
         {/* CSS Watermark Overlay */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden z-10 transition-transform duration-300 group-hover:scale-105">
-          <div className="transform -rotate-45 text-white/30 font-bold text-3xl md:text-4xl tracking-wider uppercase select-none drop-shadow-md whitespace-nowrap">
+        <div className="absolute bottom-3 left-3 pointer-events-none z-10">
+          <div className="text-black/75 bg-white/55 backdrop-blur-[2px] px-2 py-0.5 rounded text-[11px] font-semibold tracking-wider uppercase select-none">
             © Design Dazz
           </div>
         </div>
