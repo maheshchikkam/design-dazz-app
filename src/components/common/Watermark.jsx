@@ -1,13 +1,17 @@
 const Watermark = ({ size = 'sm' }) => {
-  const sizeClasses = size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs';
+  const sizeClasses = size === 'sm' ? 'text-lg' : 'text-xl sm:text-2xl';
 
   return (
-    <div className="absolute bottom-3 left-3 pointer-events-none z-10">
-      <div
-        className={`text-black/75 bg-white/55 backdrop-blur-[2px] rounded font-semibold tracking-wider uppercase select-none ${sizeClasses}`}
+    <div
+      className="absolute bottom-[20%] right-[20%] pointer-events-none z-10 select-none"
+      aria-hidden="true"
+    >
+      <span
+        style={{ fontFamily: "'Alex Brush', cursive" }}
+        className={`tracking-wide text-black drop-shadow-[0_1px_2px_rgba(255,255,255,0.85)] whitespace-nowrap ${sizeClasses}`}
       >
-        © Design Dazz
-      </div>
+        @Design Dazz
+      </span>
     </div>
   );
 };
