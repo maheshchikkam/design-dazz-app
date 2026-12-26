@@ -117,7 +117,10 @@ const ProjectDetails = () => {
 
         {/* Image Carousel */}
         <div className="mb-8">
-          <ImageCarousel images={project.allImages || (project.image ? [project.image] : [])} />
+          <ImageCarousel
+            key={project.id}
+            images={project.allImages || (project.image ? [project.image] : [])}
+          />
         </div>
 
         {/* Project Info (3-column strip) */}

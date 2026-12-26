@@ -9,15 +9,20 @@ const ImageCarousel = ({ images = [] }) => {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const mainImgRef = useRef(null);
   const thumbnailRefs = useRef([]);
 
-  // Reset slide index when navigating to a different project's images
+  const safeIndex = currentIndex < images.length ? currentIndex : 0;
+  const currentImage = images[safeIndex];
+
+  // Immediately show image if already cached/complete (avoids stuck skeleton)
   useEffect(() => {
-    setCurrentIndex(0);
-    setImageLoaded(false);
-    setImageError(false);
-    setIsLightboxOpen(false);
-  }, [images]);
+    const img = mainImgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setImageLoaded(true);
+      setImageError(false);
+    }
+  }, [currentImage]);
 
   const goToPrevious = useCallback(() => {
     if (images.length <= 1) return;
@@ -100,9 +105,6 @@ const ImageCarousel = ({ images = [] }) => {
     );
   }
 
-  const safeIndex = currentIndex < images.length ? currentIndex : 0;
-  const currentImage = images[safeIndex];
-
   return (
     <div className="w-full space-y-4">
       <div
@@ -121,9 +123,9 @@ const ImageCarousel = ({ images = [] }) => {
           /* Wrapper anchors the watermark directly onto the rendered image bounds */
           <div className="relative inline-flex max-w-full max-h-full items-center justify-center">
             <img
+              ref={mainImgRef}
               src={currentImage}
               alt={`Project image ${safeIndex + 1}`}
-              decoding="async"
               onLoad={() => {
                 setImageLoaded(true);
                 setImageError(false);
@@ -135,7 +137,7 @@ const ImageCarousel = ({ images = [] }) => {
               onContextMenu={(e) => e.preventDefault()}
               draggable="false"
               onClick={() => setIsLightboxOpen(true)}
-              className={`max-w-full max-h-[350px] sm:max-h-[450px] md:max-h-[550px] lg:max-h-[600px] object-contain select-none cursor-zoom-in [-webkit-touch-callout:none] transition-all duration-300 hover:scale-[1.005] hover:brightness-95 ${
+              className={`max-w-full max-h-[350px] sm:max-h-[450px] md:max-h-[550px] lg:max-h-[600px] object-contain select-none cursor-zoom-in [-webkit-touch-callout:none] transition-transform duration-300 hover:scale-[1.005] hover:brightness-95 ${
                 imageLoaded ? 'opacity-100' : 'opacity-0'
               }`}
             />
