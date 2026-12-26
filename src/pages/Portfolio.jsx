@@ -1,10 +1,12 @@
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FaMapMarkerAlt, FaCalendarAlt } from 'react-icons/fa';
 import { usePortfolio } from '../hooks/usePortfolio';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import ErrorMessage from '../components/common/ErrorMessage';
 import Watermark from '../components/common/Watermark';
+
+const PAGE_SIZE = 9;
 
 const CATEGORIES = [
   { id: 'all', label: 'All Projects' },
@@ -50,28 +52,8 @@ const getFilterCategory = (item) => {
 };
 
 const PortfolioCard = ({ item }) => {
-  const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
-  const imgRef = useRef(null);
   const categoryKey = getFilterCategory(item);
-
-  useEffect(() => {
-    const img = imgRef.current;
-    if (img && img.complete && img.naturalWidth > 0) {
-      setImageLoaded(true);
-      setImageError(false);
-    }
-  }, [item.image]);
-
-  const handleImageLoad = () => {
-    setImageLoaded(true);
-    setImageError(false);
-  };
-
-  const handleImageError = () => {
-    setImageLoaded(true);
-    setImageError(true);
-  };
 
   return (
     <article className="bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300 group flex flex-col">
@@ -79,30 +61,26 @@ const PortfolioCard = ({ item }) => {
       <Link
         to={`/portfolio/${item.id}`}
         state={{ project: item }}
-        className="relative block h-64 overflow-hidden bg-gray-100"
+        className="relative block h-64 overflow-hidden bg-gray-200"
         aria-label={`View ${item.title}`}
       >
-        {!imageLoaded && <div className="absolute inset-0 bg-gray-200 animate-pulse" />}
         {imageError ? (
-          <div className="absolute inset-0 bg-gray-300 flex items-center justify-center">
+          <div className="w-full h-full bg-gray-300 flex items-center justify-center">
             <span className="text-gray-600 text-sm text-center px-4">Image failed to load</span>
           </div>
         ) : (
           <img
-            ref={imgRef}
             src={item.image}
             alt={item.title}
-            onLoad={handleImageLoad}
-            onError={handleImageError}
+            loading="lazy"
+            onError={() => setImageError(true)}
             onContextMenu={(e) => e.preventDefault()}
             draggable="false"
-            className={`w-full h-full object-cover select-none pointer-events-none [-webkit-touch-callout:none] group-hover:scale-105 transition-transform duration-300 ${
-              imageLoaded ? 'opacity-100' : 'opacity-0'
-            }`}
+            className="w-full h-full object-cover select-none pointer-events-none [-webkit-touch-callout:none] group-hover:scale-105 transition-transform duration-300"
           />
         )}
 
-        {imageLoaded && !imageError && <Watermark size="sm" />}
+        {!imageError && <Watermark size="sm" />}
 
         {/* Category Badge */}
         <div className="absolute top-4 right-4 z-10">
@@ -185,11 +163,13 @@ export default function Portfolio() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const { portfolioItems, loading, error, refetch } = usePortfolio();
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const rawCategory = String(searchParams.get('category') || 'all').toLowerCase();
   const activeFilter = VALID_CATEGORY_IDS.has(rawCategory) ? rawCategory : 'all';
 
   const handleFilterChange = (categoryId) => {
+    setVisibleCount(PAGE_SIZE);
     if (categoryId === 'all') {
       setSearchParams({});
     } else {
@@ -272,22 +252,38 @@ export default function Portfolio() {
 
         {/* Portfolio Grid - Loaded State */}
         {!loading && !error && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {filteredItems.length > 0 ? (
-              filteredItems.map((item) => <PortfolioCard key={item.id} item={item} />)
-            ) : (
-              <div className="col-span-full text-center py-12 bg-white rounded-lg shadow-sm max-w-xl mx-auto px-6">
-                <p className="text-brown text-lg mb-4">No projects found in this category.</p>
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {filteredItems.length > 0 ? (
+                filteredItems
+                  .slice(0, visibleCount)
+                  .map((item) => <PortfolioCard key={item.id} item={item} />)
+              ) : (
+                <div className="col-span-full text-center py-12 bg-white rounded-lg shadow-sm max-w-xl mx-auto px-6">
+                  <p className="text-brown text-lg mb-4">No projects found in this category.</p>
+                  <button
+                    type="button"
+                    onClick={() => handleFilterChange('all')}
+                    className="bg-primary text-white px-6 py-2.5 rounded-lg font-medium hover:bg-brown transition-colors duration-300 cursor-pointer"
+                  >
+                    View All Projects
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {filteredItems.length > visibleCount && (
+              <div className="text-center mt-10">
                 <button
                   type="button"
-                  onClick={() => handleFilterChange('all')}
-                  className="bg-primary text-white px-6 py-2.5 rounded-lg font-medium hover:bg-brown transition-colors duration-300 cursor-pointer"
+                  onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                  className="bg-white text-primary border border-primary/30 px-8 py-3 rounded-lg font-semibold hover:bg-primary hover:text-white transition-colors duration-300 shadow-sm cursor-pointer"
                 >
-                  View All Projects
+                  Load More Projects ({filteredItems.length - visibleCount} remaining)
                 </button>
               </div>
             )}
-          </div>
+          </>
         )}
 
         {/* Stats Section */}

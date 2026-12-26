@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import { IoClose } from 'react-icons/io5';
@@ -9,28 +9,10 @@ import { SPACE_CATEGORIES, isValidSpaceCategory } from '../utils/spaces';
 import ErrorMessage from '../components/common/ErrorMessage';
 import Watermark from '../components/common/Watermark';
 
+const PAGE_SIZE = 9;
+
 const SpaceCard = ({ item, onOpenLightbox }) => {
-  const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
-  const imgRef = useRef(null);
-
-  useEffect(() => {
-    const img = imgRef.current;
-    if (img && img.complete && img.naturalWidth > 0) {
-      setImageLoaded(true);
-      setImageError(false);
-    }
-  }, [item.imageUrl]);
-
-  const handleImageLoad = () => {
-    setImageLoaded(true);
-    setImageError(false);
-  };
-
-  const handleImageError = () => {
-    setImageLoaded(true);
-    setImageError(true);
-  };
 
   return (
     <button
@@ -38,31 +20,27 @@ const SpaceCard = ({ item, onOpenLightbox }) => {
       onClick={() => !imageError && onOpenLightbox()}
       disabled={imageError}
       aria-label={`Preview ${item.spaceLabel}${item.projectTitle ? ` from ${item.projectTitle}` : ''}`}
-      className={`block w-full h-72 text-left bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300 group relative ${
+      className={`block w-full h-72 text-left bg-gray-200 rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300 group relative ${
         imageError ? 'cursor-default' : 'cursor-zoom-in'
       }`}
     >
-      {!imageLoaded && <div className="absolute inset-0 bg-gray-200 animate-pulse" />}
       {imageError ? (
-        <div className="absolute inset-0 bg-gray-300 flex items-center justify-center">
+        <div className="w-full h-full bg-gray-300 flex items-center justify-center">
           <span className="text-gray-600 text-sm text-center px-4">Image failed to load</span>
         </div>
       ) : (
         <img
-          ref={imgRef}
           src={item.imageUrl}
           alt={`${item.spaceLabel}${item.projectTitle ? ` - ${item.projectTitle}` : ''}`}
-          onLoad={handleImageLoad}
-          onError={handleImageError}
+          loading="lazy"
+          onError={() => setImageError(true)}
           onContextMenu={(e) => e.preventDefault()}
           draggable="false"
-          className={`w-full h-full object-cover select-none pointer-events-none [-webkit-touch-callout:none] group-hover:scale-105 transition-transform duration-300 ${
-            imageLoaded ? 'opacity-100' : 'opacity-0'
-          }`}
+          className="w-full h-full object-cover select-none pointer-events-none [-webkit-touch-callout:none] group-hover:scale-105 transition-transform duration-300"
         />
       )}
 
-      {imageLoaded && !imageError && <Watermark size="sm" />}
+      {!imageError && <Watermark size="sm" />}
 
       {/* Space Badge */}
       <div className="absolute top-4 right-4 z-20">
@@ -96,6 +74,7 @@ export default function Spaces() {
   useDocumentTitle(`${activeCategory.label} - Spaces`);
 
   const [lightboxIndex, setLightboxIndex] = useState(null);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const allSpaceItems = useMemo(() => getSpaceItems('all'), [getSpaceItems]);
   const filteredItems = useMemo(() => getSpaceItems(activeFilter), [getSpaceItems, activeFilter]);
@@ -110,6 +89,7 @@ export default function Spaces() {
 
   const handleFilterChange = (categoryId) => {
     setLightboxIndex(null);
+    setVisibleCount(PAGE_SIZE);
     navigate(`/spaces/${categoryId}`);
   };
 
@@ -217,33 +197,49 @@ export default function Spaces() {
 
         {/* Grid - Loaded State */}
         {!loading && !error && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {filteredItems.length > 0 ? (
-              filteredItems.map((item, idx) => (
-                <SpaceCard
-                  key={item.id}
-                  item={item}
-                  onOpenLightbox={() => setLightboxIndex(idx)}
-                />
-              ))
-            ) : (
-              <div className="col-span-full bg-white rounded-lg shadow-md p-10 text-center max-w-2xl mx-auto">
-                <h2 className="text-xl font-bold text-primary mb-2">
-                  No {activeCategory.label} Designs Available Yet
-                </h2>
-                <p className="text-brown mb-6">
-                  We're curating our {activeCategory.label.toLowerCase()} showcase. In the meantime,
-                  explore our complete portfolio of finished projects.
-                </p>
-                <Link
-                  to="/portfolio"
-                  className="inline-block bg-primary text-white px-6 py-2.5 rounded-lg font-medium hover:bg-brown transition-colors duration-300"
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {filteredItems.length > 0 ? (
+                filteredItems
+                  .slice(0, visibleCount)
+                  .map((item, idx) => (
+                    <SpaceCard
+                      key={item.id}
+                      item={item}
+                      onOpenLightbox={() => setLightboxIndex(idx)}
+                    />
+                  ))
+              ) : (
+                <div className="col-span-full bg-white rounded-lg shadow-md p-10 text-center max-w-2xl mx-auto">
+                  <h2 className="text-xl font-bold text-primary mb-2">
+                    No {activeCategory.label} Designs Available Yet
+                  </h2>
+                  <p className="text-brown mb-6">
+                    We're curating our {activeCategory.label.toLowerCase()} showcase. In the
+                    meantime, explore our complete portfolio of finished projects.
+                  </p>
+                  <Link
+                    to="/portfolio"
+                    className="inline-block bg-primary text-white px-6 py-2.5 rounded-lg font-medium hover:bg-brown transition-colors duration-300"
+                  >
+                    Explore All Projects
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {filteredItems.length > visibleCount && (
+              <div className="text-center mt-10">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                  className="bg-white text-primary border border-primary/30 px-8 py-3 rounded-lg font-semibold hover:bg-primary hover:text-white transition-colors duration-300 shadow-sm cursor-pointer"
                 >
-                  Explore All Projects
-                </Link>
+                  Load More Designs ({filteredItems.length - visibleCount} remaining)
+                </button>
               </div>
             )}
-          </div>
+          </>
         )}
       </div>
 
