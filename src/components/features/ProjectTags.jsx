@@ -1,10 +1,8 @@
-import React from 'react';
-
 const ProjectTags = ({ tags }) => (
   <div className="mb-2 flex flex-wrap gap-2">
-    {tags.map((tag, idx) => (
+    {tags.map((tag) => (
       <span
-        key={idx}
+        key={tag}
         className="bg-primary/10 text-primary px-3 py-1 rounded-full text-sm font-medium border border-primary/20"
       >
         #{tag}

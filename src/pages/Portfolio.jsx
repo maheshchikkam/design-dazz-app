@@ -1,13 +1,33 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useMemo } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { FaMapMarkerAlt, FaCalendarAlt } from 'react-icons/fa';
 import { usePortfolio } from '../hooks/usePortfolio';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import ErrorMessage from '../components/common/ErrorMessage';
+import Watermark from '../components/common/Watermark';
+
+const CATEGORIES = [
+  { id: 'all', label: 'All Projects' },
+  { id: 'residential', label: 'Residential' },
+  { id: 'commercial', label: 'Commercial' },
+  { id: 'elevation', label: 'Elevations' },
+  { id: 'villa', label: 'Villas' },
+];
+
+const VALID_CATEGORY_IDS = new Set(CATEGORIES.map((c) => c.id));
 
 const CATEGORY_LABELS = {
   residential: 'Residential',
   commercial: 'Commercial',
   elevation: 'Elevation',
   villa: 'Villa',
+};
+
+const CATEGORY_BADGE_CLASSES = {
+  residential: 'bg-primary text-white',
+  commercial: 'bg-brown text-white',
+  elevation: 'bg-primary/85 text-white',
+  villa: 'bg-brown/90 text-white',
 };
 
 const getFilterCategory = (item) => {
@@ -32,6 +52,7 @@ const getFilterCategory = (item) => {
 const PortfolioCard = ({ item }) => {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const categoryKey = getFilterCategory(item);
 
   const handleImageLoad = () => {
     setImageLoaded(true);
@@ -41,14 +62,17 @@ const PortfolioCard = ({ item }) => {
   const handleImageError = () => {
     setImageLoaded(true);
     setImageError(true);
-    console.error(`Failed to load image: ${item.image}`);
-    console.error('Check browser console (F12) for CORS errors');
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300 group">
-      {/* Image Container */}
-      <div className="relative overflow-hidden">
+    <article className="bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300 group flex flex-col">
+      {/* Clickable Image Container */}
+      <Link
+        to={`/portfolio/${item.id}`}
+        state={{ project: item }}
+        className="relative block overflow-hidden"
+        aria-label={`View ${item.title}`}
+      >
         {!imageLoaded && <div className="w-full h-64 bg-gray-200 animate-pulse" />}
         {imageError && (
           <div className="w-full h-64 bg-gray-300 flex items-center justify-center">
@@ -58,6 +82,8 @@ const PortfolioCard = ({ item }) => {
         <img
           src={item.image}
           alt={item.title}
+          loading="lazy"
+          decoding="async"
           onLoad={handleImageLoad}
           onError={handleImageError}
           onContextMenu={(e) => e.preventDefault()}
@@ -67,66 +93,63 @@ const PortfolioCard = ({ item }) => {
           }`}
         />
 
-        {/* CSS Watermark Overlay */}
-        <div className="absolute bottom-3 left-3 pointer-events-none z-10">
-          <div className="text-black/75 bg-white/55 backdrop-blur-[2px] px-2 py-0.5 rounded text-[11px] font-semibold tracking-wider uppercase select-none">
-            © Design Dazz
-          </div>
-        </div>
+        <Watermark size="sm" />
 
         {/* Category Badge */}
-        <div className="absolute top-4 right-4">
+        <div className="absolute top-4 right-4 z-10">
           <span
-            className={`px-3 py-1 rounded-full text-sm font-medium ${
-              getFilterCategory(item) === 'residential'
-                ? 'bg-primary text-white'
-                : 'bg-brown text-white'
+            className={`px-3 py-1 rounded-full text-sm font-medium shadow-sm ${
+              CATEGORY_BADGE_CLASSES[categoryKey] || 'bg-primary text-white'
             }`}
           >
-            {CATEGORY_LABELS[getFilterCategory(item)] || 'Residential'}
+            {CATEGORY_LABELS[categoryKey] || 'Residential'}
           </span>
         </div>
-      </div>
+      </Link>
 
       {/* Content */}
-      <div className="p-6">
-        <h3 className="text-xl font-bold text-primary mb-2 group-hover:text-brown transition-colors duration-300">
-          {item.title}
-        </h3>
+      <div className="p-6 flex-1 flex flex-col">
+        <Link to={`/portfolio/${item.id}`} state={{ project: item }}>
+          <h3 className="text-xl font-bold text-primary mb-2 group-hover:text-brown transition-colors duration-300">
+            {item.title}
+          </h3>
+        </Link>
 
         <p className="text-brown text-sm mb-4 line-clamp-2">{item.description}</p>
 
         {/* Project Details */}
         <div className="space-y-2 mb-4">
           <div className="flex items-center text-brown text-sm">
-            <FaMapMarkerAlt className="mr-2 text-primary" />
-            {item.location}
+            <FaMapMarkerAlt className="mr-2 text-primary shrink-0" />
+            <span>{item.location}</span>
           </div>
           <div className="flex items-center text-brown text-sm">
-            <FaCalendarAlt className="mr-2 text-primary" />
-            {item.year}
+            <FaCalendarAlt className="mr-2 text-primary shrink-0" />
+            <span>{item.year}</span>
           </div>
         </div>
 
         {/* Tags */}
-        <div className="flex flex-wrap gap-2 mb-4">
-          {item.tags?.map((tag, index) => (
-            <span key={index} className="px-2 py-1 bg-secondary text-brown text-xs rounded-full">
-              {tag}
-            </span>
-          ))}
-        </div>
+        {item.tags?.length > 0 && (
+          <div className="flex flex-wrap gap-2 mb-4">
+            {item.tags.map((tag) => (
+              <span key={tag} className="px-2 py-1 bg-secondary text-brown text-xs rounded-full">
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
 
-        {/* View Project Button */}
+        {/* View Project Button - pinned to bottom of card */}
         <Link
           to={`/portfolio/${item.id}`}
           state={{ project: item }}
-          className="block w-full bg-primary text-white py-2 rounded-lg hover:bg-brown transition-colors duration-300 font-medium text-center"
+          className="mt-auto block w-full bg-primary text-white py-2 rounded-lg hover:bg-brown transition-colors duration-300 font-medium text-center"
         >
           View Project Details
         </Link>
       </div>
-    </div>
+    </article>
   );
 };
 
@@ -148,34 +171,39 @@ const LoadingSkeletons = () => (
   </div>
 );
 
-const ErrorMessage = ({ message, onRetry }) => (
-  <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg text-center">
-    <p className="mb-4">{message}</p>
-    <button
-      onClick={onRetry}
-      className="bg-red-700 text-white px-4 py-2 rounded hover:bg-red-800 transition-colors duration-300"
-    >
-      Retry
-    </button>
-  </div>
-);
-
 export default function Portfolio() {
-  const [activeFilter, setActiveFilter] = useState('all');
+  useDocumentTitle('Portfolio');
+
+  const [searchParams, setSearchParams] = useSearchParams();
   const { portfolioItems, loading, error, refetch } = usePortfolio();
 
-  const categories = [
-    { id: 'all', label: 'All Projects' },
-    { id: 'residential', label: 'Residential' },
-    { id: 'commercial', label: 'Commercial' },
-    { id: 'elevation', label: 'Elevations' },
-    { id: 'villa', label: 'Villas' },
-  ];
+  const rawCategory = String(searchParams.get('category') || 'all').toLowerCase();
+  const activeFilter = VALID_CATEGORY_IDS.has(rawCategory) ? rawCategory : 'all';
 
-  const filteredItems =
-    activeFilter === 'all'
-      ? portfolioItems
-      : portfolioItems.filter((item) => getFilterCategory(item) === activeFilter);
+  const handleFilterChange = (categoryId) => {
+    if (categoryId === 'all') {
+      setSearchParams({});
+    } else {
+      setSearchParams({ category: categoryId });
+    }
+  };
+
+  const categoryCounts = useMemo(() => {
+    const counts = { all: portfolioItems.length };
+    portfolioItems.forEach((item) => {
+      const key = getFilterCategory(item);
+      counts[key] = (counts[key] || 0) + 1;
+    });
+    return counts;
+  }, [portfolioItems]);
+
+  const filteredItems = useMemo(
+    () =>
+      activeFilter === 'all'
+        ? portfolioItems
+        : portfolioItems.filter((item) => getFilterCategory(item) === activeFilter),
+    [portfolioItems, activeFilter]
+  );
 
   return (
     <div className="min-h-screen bg-secondary">
@@ -198,20 +226,35 @@ export default function Portfolio() {
 
         {/* Filter Buttons */}
         {!loading && !error && (
-          <div className="flex flex-wrap justify-center gap-4 mb-12">
-            {categories.map((category) => (
-              <button
-                key={category.id}
-                onClick={() => setActiveFilter(category.id)}
-                className={`px-6 py-3 rounded-full font-medium transition-all duration-300 ${
-                  activeFilter === category.id
-                    ? 'bg-primary text-white shadow-lg transform scale-105'
-                    : 'bg-white text-brown hover:bg-primary hover:text-white shadow-md'
-                }`}
-              >
-                {category.label}
-              </button>
-            ))}
+          <div className="flex flex-wrap justify-center gap-3 md:gap-4 mb-12">
+            {CATEGORIES.map((category) => {
+              const count = categoryCounts[category.id] || 0;
+              const isActive = activeFilter === category.id;
+              return (
+                <button
+                  key={category.id}
+                  type="button"
+                  onClick={() => handleFilterChange(category.id)}
+                  aria-pressed={isActive}
+                  className={`px-5 py-2.5 md:px-6 md:py-3 rounded-full font-medium transition-all duration-300 cursor-pointer flex items-center gap-2 ${
+                    isActive
+                      ? 'bg-primary text-white shadow-lg transform scale-105'
+                      : 'bg-white text-brown hover:bg-primary hover:text-white shadow-md'
+                  }`}
+                >
+                  <span>{category.label}</span>
+                  {count > 0 && (
+                    <span
+                      className={`text-xs px-2 py-0.5 rounded-full ${
+                        isActive ? 'bg-white/20 text-white' : 'bg-secondary text-brown'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         )}
 
@@ -224,8 +267,15 @@ export default function Portfolio() {
             {filteredItems.length > 0 ? (
               filteredItems.map((item) => <PortfolioCard key={item.id} item={item} />)
             ) : (
-              <div className="col-span-full text-center py-12">
-                <p className="text-brown text-lg">No projects found in this category.</p>
+              <div className="col-span-full text-center py-12 bg-white rounded-lg shadow-sm max-w-xl mx-auto px-6">
+                <p className="text-brown text-lg mb-4">No projects found in this category.</p>
+                <button
+                  type="button"
+                  onClick={() => handleFilterChange('all')}
+                  className="bg-primary text-white px-6 py-2.5 rounded-lg font-medium hover:bg-brown transition-colors duration-300 cursor-pointer"
+                >
+                  View All Projects
+                </button>
               </div>
             )}
           </div>
@@ -238,7 +288,7 @@ export default function Portfolio() {
           </h2>
           <div className="flex flex-wrap justify-center gap-6 md:gap-36">
             <div className="text-center min-w-[120px]">
-              <div className="text-3xl md:text-4xl font-bold text-primary mb-2">25+</div>
+              <div className="text-3xl md:text-4xl font-bold text-primary mb-2">30+</div>
               <div className="text-brown font-medium">Projects Completed</div>
             </div>
             <div className="text-center min-w-[120px]">
@@ -259,9 +309,12 @@ export default function Portfolio() {
             <p className="text-lg mb-6 opacity-90">
               Let's create something extraordinary together. Get in touch to discuss your vision.
             </p>
-            <button className="bg-white text-primary px-8 py-3 rounded-lg font-semibold hover:bg-secondary transition-colors duration-300">
+            <Link
+              to="/contact"
+              className="inline-block bg-white text-primary px-8 py-3 rounded-lg font-semibold hover:bg-secondary transition-colors duration-300"
+            >
               Start Your Project
-            </button>
+            </Link>
           </div>
         </div>
 

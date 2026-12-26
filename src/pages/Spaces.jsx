@@ -3,7 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import { IoClose } from 'react-icons/io5';
 import { usePortfolio } from '../hooks/usePortfolio';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useSwipe } from '../hooks/useSwipe';
 import { SPACE_CATEGORIES, isValidSpaceCategory } from '../utils/spaces';
+import ErrorMessage from '../components/common/ErrorMessage';
+import Watermark from '../components/common/Watermark';
 
 const SpaceCard = ({ item, onOpenLightbox }) => {
   const [imageLoaded, setImageLoaded] = useState(false);
@@ -20,9 +24,14 @@ const SpaceCard = ({ item, onOpenLightbox }) => {
   };
 
   return (
-    <div
+    <button
+      type="button"
       onClick={() => !imageError && onOpenLightbox()}
-      className="bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300 group relative cursor-zoom-in"
+      disabled={imageError}
+      aria-label={`Preview ${item.spaceLabel}${item.projectTitle ? ` from ${item.projectTitle}` : ''}`}
+      className={`block w-full text-left bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300 group relative ${
+        imageError ? 'cursor-default' : 'cursor-zoom-in'
+      }`}
     >
       {!imageLoaded && <div className="w-full h-72 bg-gray-200 animate-pulse" />}
       {imageError && (
@@ -32,7 +41,9 @@ const SpaceCard = ({ item, onOpenLightbox }) => {
       )}
       <img
         src={item.imageUrl}
-        alt={item.spaceLabel}
+        alt={`${item.spaceLabel}${item.projectTitle ? ` - ${item.projectTitle}` : ''}`}
+        loading="lazy"
+        decoding="async"
         onLoad={handleImageLoad}
         onError={handleImageError}
         onContextMenu={(e) => e.preventDefault()}
@@ -42,12 +53,7 @@ const SpaceCard = ({ item, onOpenLightbox }) => {
         }`}
       />
 
-      {/* CSS Watermark Overlay */}
-      <div className="absolute bottom-3 left-3 pointer-events-none z-10">
-        <div className="text-black/75 bg-white/55 backdrop-blur-[2px] px-2 py-0.5 rounded text-[11px] font-semibold tracking-wider uppercase select-none">
-          © Design Dazz
-        </div>
-      </div>
+      <Watermark size="sm" />
 
       {/* Space Badge */}
       <div className="absolute top-4 right-4 z-20">
@@ -55,7 +61,7 @@ const SpaceCard = ({ item, onOpenLightbox }) => {
           {item.spaceLabel}
         </span>
       </div>
-    </div>
+    </button>
   );
 };
 
@@ -69,31 +75,21 @@ const LoadingSkeletons = () => (
   </div>
 );
 
-const ErrorMessage = ({ message, onRetry }) => (
-  <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg text-center">
-    <p className="mb-4">{message}</p>
-    <button
-      onClick={onRetry}
-      className="bg-red-700 text-white px-4 py-2 rounded hover:bg-red-800 transition-colors duration-300"
-    >
-      Retry
-    </button>
-  </div>
-);
-
 export default function Spaces() {
   const { spaceType } = useParams();
   const navigate = useNavigate();
   const { loading, error, refetch, getSpaceItems } = usePortfolio();
 
   const activeFilter = isValidSpaceCategory(spaceType) ? spaceType : SPACE_CATEGORIES[0].id;
+  const activeCategory =
+    SPACE_CATEGORIES.find((cat) => cat.id === activeFilter) || SPACE_CATEGORIES[0];
+
+  useDocumentTitle(`${activeCategory.label} - Spaces`);
+
   const [lightboxIndex, setLightboxIndex] = useState(null);
 
   const allSpaceItems = useMemo(() => getSpaceItems('all'), [getSpaceItems]);
-  const filteredItems = useMemo(
-    () => getSpaceItems(activeFilter),
-    [getSpaceItems, activeFilter]
-  );
+  const filteredItems = useMemo(() => getSpaceItems(activeFilter), [getSpaceItems, activeFilter]);
 
   const spaceCounts = useMemo(() => {
     const counts = {};
@@ -102,9 +98,6 @@ export default function Spaces() {
     });
     return counts;
   }, [allSpaceItems]);
-
-  const activeCategory =
-    SPACE_CATEGORIES.find((cat) => cat.id === activeFilter) || SPACE_CATEGORIES[0];
 
   const handleFilterChange = (categoryId) => {
     setLightboxIndex(null);
@@ -126,6 +119,12 @@ export default function Spaces() {
       prev === null || filteredItems.length === 0 ? null : (prev + 1) % filteredItems.length
     );
   }, [filteredItems.length]);
+
+  const swipeHandlers = useSwipe({
+    onSwipeLeft: showNext,
+    onSwipeRight: showPrev,
+    enabled: lightboxIndex !== null && filteredItems.length > 1,
+  });
 
   useEffect(() => {
     if (lightboxIndex !== null) {
@@ -157,9 +156,7 @@ export default function Spaces() {
       <div className="container mx-auto px-4 py-8 md:py-16">
         {/* Header Section */}
         <div className="text-center mb-10 md:mb-14">
-          <h1 className="text-3xl md:text-5xl font-bold text-primary mb-4">
-            Browse by Space
-          </h1>
+          <h1 className="text-3xl md:text-5xl font-bold text-primary mb-4">Browse by Space</h1>
           <p className="text-brown text-lg md:text-xl max-w-3xl mx-auto">
             {activeCategory.description}
           </p>
@@ -181,7 +178,9 @@ export default function Spaces() {
               return (
                 <button
                   key={category.id}
+                  type="button"
                   onClick={() => handleFilterChange(category.id)}
+                  aria-pressed={isActive}
                   className={`px-5 py-2.5 md:px-6 md:py-3 rounded-full font-medium transition-all duration-300 cursor-pointer flex items-center gap-2 ${
                     isActive
                       ? 'bg-primary text-white shadow-lg transform scale-105'
@@ -221,12 +220,11 @@ export default function Spaces() {
             ) : (
               <div className="col-span-full bg-white rounded-lg shadow-md p-10 text-center max-w-2xl mx-auto">
                 <h2 className="text-xl font-bold text-primary mb-2">
-                  No {activeCategory.label} Designs Tagged Yet
+                  No {activeCategory.label} Designs Available Yet
                 </h2>
                 <p className="text-brown mb-6">
-                  Add a <code className="bg-secondary px-1.5 py-0.5 rounded">spaces</code> mapping
-                  in <code className="bg-secondary px-1.5 py-0.5 rounded">project-details.json</code>{' '}
-                  to display {activeCategory.label} images from your projects here.
+                  We're curating our {activeCategory.label.toLowerCase()} showcase. In the meantime,
+                  explore our complete portfolio of finished projects.
                 </p>
                 <Link
                   to="/portfolio"
@@ -243,10 +241,15 @@ export default function Spaces() {
       {/* Lightbox Modal */}
       {activeLightboxItem && (
         <div
-          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${activeLightboxItem.spaceLabel} preview`}
+          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4 touch-pan-y"
           onClick={closeLightbox}
+          {...swipeHandlers}
         >
           <button
+            type="button"
             onClick={closeLightbox}
             aria-label="Close preview"
             className="absolute top-4 right-4 text-white hover:text-secondary p-2 cursor-pointer z-30"
@@ -257,6 +260,7 @@ export default function Spaces() {
           {filteredItems.length > 1 && (
             <>
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   showPrev();
@@ -267,6 +271,7 @@ export default function Spaces() {
                 <FaChevronLeft className="text-xl" />
               </button>
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   showNext();
@@ -283,25 +288,31 @@ export default function Spaces() {
             className="relative max-w-5xl w-full flex flex-col items-center"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="relative overflow-hidden rounded-lg">
+            <div className="relative inline-flex max-w-full max-h-[80vh] overflow-hidden rounded-lg">
               <img
                 src={activeLightboxItem.imageUrl}
-                alt={activeLightboxItem.spaceLabel}
+                alt={`${activeLightboxItem.spaceLabel}${activeLightboxItem.projectTitle ? ` - ${activeLightboxItem.projectTitle}` : ''}`}
                 onContextMenu={(e) => e.preventDefault()}
                 draggable="false"
-                className="max-h-[80vh] w-auto object-contain select-none [-webkit-touch-callout:none]"
+                className="max-h-[80vh] max-w-full w-auto object-contain select-none [-webkit-touch-callout:none]"
               />
-              <div className="absolute bottom-3 left-3 pointer-events-none z-10">
-                <div className="text-black/75 bg-white/55 backdrop-blur-[2px] px-2.5 py-1 rounded text-xs font-semibold tracking-wider uppercase select-none">
-                  © Design Dazz
-                </div>
-              </div>
+              <Watermark size="md" />
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-4 text-white text-center">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-white text-center">
               <span className="px-3 py-1 rounded-full bg-primary text-sm font-medium">
                 {activeLightboxItem.spaceLabel}
               </span>
+              {activeLightboxItem.projectId && (
+                <Link
+                  to={`/portfolio/${activeLightboxItem.projectId}`}
+                  state={{ project: activeLightboxItem.project }}
+                  onClick={closeLightbox}
+                  className="text-sm underline underline-offset-2 text-white/90 hover:text-white"
+                >
+                  View Project: {activeLightboxItem.projectTitle || 'Details'}
+                </Link>
+              )}
               <span className="text-sm text-white/80">
                 {lightboxIndex + 1} / {filteredItems.length}
               </span>

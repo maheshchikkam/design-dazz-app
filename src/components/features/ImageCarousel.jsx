@@ -1,20 +1,21 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import { IoClose } from 'react-icons/io5';
+import { useSwipe } from '../../hooks/useSwipe';
+import Watermark from '../common/Watermark';
 
-const SWIPE_THRESHOLD = 45;
-
-const ImageCarousel = ({ images = [], onAllLoaded }) => {
+const ImageCarousel = ({ images = [] }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [imageLoaded, setImageLoaded] = useState(false);
+  const [imageError, setImageError] = useState(false);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
-  const touchStartX = useRef(null);
   const thumbnailRefs = useRef([]);
 
   // Reset slide index when navigating to a different project's images
   useEffect(() => {
     setCurrentIndex(0);
     setImageLoaded(false);
+    setImageError(false);
     setIsLightboxOpen(false);
   }, [images]);
 
@@ -22,7 +23,10 @@ const ImageCarousel = ({ images = [], onAllLoaded }) => {
     if (images.length <= 1) return;
     setCurrentIndex((prevIndex) => {
       const nextIndex = (prevIndex - 1 + images.length) % images.length;
-      if (nextIndex !== prevIndex) setImageLoaded(false);
+      if (nextIndex !== prevIndex) {
+        setImageLoaded(false);
+        setImageError(false);
+      }
       return nextIndex;
     });
   }, [images.length]);
@@ -31,17 +35,29 @@ const ImageCarousel = ({ images = [], onAllLoaded }) => {
     if (images.length <= 1) return;
     setCurrentIndex((prevIndex) => {
       const nextIndex = (prevIndex + 1) % images.length;
-      if (nextIndex !== prevIndex) setImageLoaded(false);
+      if (nextIndex !== prevIndex) {
+        setImageLoaded(false);
+        setImageError(false);
+      }
       return nextIndex;
     });
   }, [images.length]);
 
   const goToSlide = useCallback((index) => {
     setCurrentIndex((prevIndex) => {
-      if (index !== prevIndex) setImageLoaded(false);
+      if (index !== prevIndex) {
+        setImageLoaded(false);
+        setImageError(false);
+      }
       return index;
     });
   }, []);
+
+  const swipeHandlers = useSwipe({
+    onSwipeLeft: goToNext,
+    onSwipeRight: goToPrevious,
+    enabled: images.length > 1,
+  });
 
   // Keep active thumbnail visible in horizontal scroll strip
   useEffect(() => {
@@ -50,22 +66,6 @@ const ImageCarousel = ({ images = [], onAllLoaded }) => {
       activeThumb.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
     }
   }, [currentIndex]);
-
-  const handleTouchStart = useCallback((e) => {
-    touchStartX.current = e.touches[0].clientX;
-  }, []);
-
-  const handleTouchEnd = useCallback(
-    (e) => {
-      if (touchStartX.current === null || images.length <= 1) return;
-      const deltaX = e.changedTouches[0].clientX - touchStartX.current;
-      touchStartX.current = null;
-      if (Math.abs(deltaX) < SWIPE_THRESHOLD) return;
-      if (deltaX < 0) goToNext();
-      else goToPrevious();
-    },
-    [images.length, goToNext, goToPrevious]
-  );
 
   // Lock body scroll when lightbox is open
   useEffect(() => {
@@ -92,34 +92,6 @@ const ImageCarousel = ({ images = [], onAllLoaded }) => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isLightboxOpen, goToPrevious, goToNext]);
 
-  // Notify parent when preloading completes (if caller provides onAllLoaded)
-  useEffect(() => {
-    let mounted = true;
-    if (!onAllLoaded) return;
-    if (!images || images.length === 0) {
-      onAllLoaded();
-      return;
-    }
-
-    let loadedCount = 0;
-    images.forEach((src) => {
-      const img = new Image();
-      const done = () => {
-        loadedCount += 1;
-        if (mounted && loadedCount === images.length) {
-          onAllLoaded();
-        }
-      };
-      img.onload = done;
-      img.onerror = done;
-      img.src = src;
-    });
-
-    return () => {
-      mounted = false;
-    };
-  }, [images, onAllLoaded]);
-
   if (!images || images.length === 0) {
     return (
       <div className="w-full h-96 bg-gray-300 rounded-lg flex items-center justify-center">
@@ -135,33 +107,42 @@ const ImageCarousel = ({ images = [], onAllLoaded }) => {
     <div className="w-full space-y-4">
       <div
         className="relative rounded-lg overflow-hidden flex items-center justify-center h-[350px] sm:h-[450px] md:h-[550px] lg:h-[600px] bg-transparent touch-pan-y"
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
+        {...swipeHandlers}
       >
-        {!imageLoaded && <div className="absolute inset-0 bg-gray-300 animate-pulse z-10" />}
+        {!imageLoaded && !imageError && (
+          <div className="absolute inset-0 bg-gray-300 animate-pulse z-10" />
+        )}
 
-        {/* Wrapper anchors the watermark directly onto the rendered image bounds */}
-        <div className="relative inline-flex max-w-full max-h-full items-center justify-center">
-          <img
-            src={currentImage}
-            alt={`Project image ${safeIndex + 1}`}
-            onLoad={() => setImageLoaded(true)}
-            onContextMenu={(e) => e.preventDefault()}
-            draggable="false"
-            onClick={() => setIsLightboxOpen(true)}
-            className={`max-w-full max-h-[350px] sm:max-h-[450px] md:max-h-[550px] lg:max-h-[600px] object-contain select-none cursor-zoom-in [-webkit-touch-callout:none] transition-all duration-300 hover:scale-[1.005] hover:brightness-95 ${
-              imageLoaded ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
+        {imageError ? (
+          <div className="w-full h-full bg-gray-200 rounded-lg flex items-center justify-center">
+            <p className="text-gray-600">Image failed to load</p>
+          </div>
+        ) : (
+          /* Wrapper anchors the watermark directly onto the rendered image bounds */
+          <div className="relative inline-flex max-w-full max-h-full items-center justify-center">
+            <img
+              src={currentImage}
+              alt={`Project image ${safeIndex + 1}`}
+              decoding="async"
+              onLoad={() => {
+                setImageLoaded(true);
+                setImageError(false);
+              }}
+              onError={() => {
+                setImageLoaded(true);
+                setImageError(true);
+              }}
+              onContextMenu={(e) => e.preventDefault()}
+              draggable="false"
+              onClick={() => setIsLightboxOpen(true)}
+              className={`max-w-full max-h-[350px] sm:max-h-[450px] md:max-h-[550px] lg:max-h-[600px] object-contain select-none cursor-zoom-in [-webkit-touch-callout:none] transition-all duration-300 hover:scale-[1.005] hover:brightness-95 ${
+                imageLoaded ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
 
-          {imageLoaded && (
-            <div className="absolute bottom-3 left-3 pointer-events-none z-10">
-              <div className="text-black/75 bg-white/55 backdrop-blur-[2px] px-2.5 py-1 rounded text-xs font-semibold tracking-wider uppercase select-none">
-                © Design Dazz
-              </div>
-            </div>
-          )}
-        </div>
+            {imageLoaded && <Watermark size="md" />}
+          </div>
+        )}
 
         {images.length > 1 && (
           <>
@@ -201,6 +182,7 @@ const ImageCarousel = ({ images = [], onAllLoaded }) => {
               }}
               type="button"
               onClick={() => goToSlide(index)}
+              aria-current={index === safeIndex ? 'true' : undefined}
               className={`flex-shrink-0 h-20 w-20 rounded-lg overflow-hidden border-2 transition-all duration-200 cursor-pointer ${
                 index === safeIndex
                   ? 'border-primary shadow-lg'
@@ -215,6 +197,7 @@ const ImageCarousel = ({ images = [], onAllLoaded }) => {
                 onContextMenu={(e) => e.preventDefault()}
                 draggable="false"
                 loading="lazy"
+                decoding="async"
               />
             </button>
           ))}
@@ -222,12 +205,14 @@ const ImageCarousel = ({ images = [], onAllLoaded }) => {
       )}
 
       {/* Lightbox Modal Popup */}
-      {isLightboxOpen && (
+      {isLightboxOpen && !imageError && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Project image ${safeIndex + 1} fullscreen`}
           className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4 md:p-8 backdrop-blur-sm touch-pan-y"
           onClick={() => setIsLightboxOpen(false)}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
+          {...swipeHandlers}
         >
           <button
             type="button"
@@ -278,11 +263,7 @@ const ImageCarousel = ({ images = [], onAllLoaded }) => {
               draggable="false"
             />
 
-            <div className="absolute bottom-3 left-3 pointer-events-none z-10">
-              <div className="text-black/75 bg-white/55 backdrop-blur-[2px] px-2.5 py-1 rounded text-xs font-semibold tracking-wider uppercase select-none">
-                © Design Dazz
-              </div>
-            </div>
+            <Watermark size="md" />
 
             {images.length > 1 && (
               <div className="absolute bottom-4 right-4 bg-black/60 text-white px-3 py-1 rounded-full text-sm font-medium z-20">

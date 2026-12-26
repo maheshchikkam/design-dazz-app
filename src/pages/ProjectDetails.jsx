@@ -1,10 +1,12 @@
-import { useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
-import { FaChevronLeft, FaChevronRight } from 'react-icons/fa';
+import { FaChevronLeft, FaChevronRight, FaLink, FaCheck } from 'react-icons/fa';
 import ImageCarousel from '../components/features/ImageCarousel';
 import ProjectInfo from '../components/features/ProjectInfo';
 import ProjectTags from '../components/features/ProjectTags';
+import ErrorMessage from '../components/common/ErrorMessage';
 import { usePortfolio } from '../hooks/usePortfolio';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const LoadingFallback = () => (
   <div className="animate-pulse space-y-6">
@@ -14,23 +16,12 @@ const LoadingFallback = () => (
   </div>
 );
 
-const ErrorState = ({ message, onRetry }) => (
-  <div className="bg-red-100 border border-red-400 text-red-700 px-6 py-4 rounded-lg text-center">
-    <p className="mb-4">{message}</p>
-    <button
-      type="button"
-      onClick={onRetry}
-      className="bg-red-700 text-white px-4 py-2 rounded hover:bg-red-800 transition-colors duration-300 cursor-pointer"
-    >
-      Retry
-    </button>
-  </div>
-);
-
 const ProjectDetails = () => {
   const { projectId } = useParams();
   const location = useLocation();
   const { portfolioItems, loading, error, refetch } = usePortfolio();
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef(null);
 
   const currentIndex = portfolioItems.findIndex((p) => String(p.id) === String(projectId));
   const passedProject =
@@ -45,14 +36,24 @@ const ProjectDetails = () => {
       ? portfolioItems[currentIndex + 1]
       : null;
 
+  useDocumentTitle(project?.title);
+
   useEffect(() => {
-    if (project?.title) {
-      document.title = `${project.title} | Design Dazz`;
-    }
     return () => {
-      document.title = 'Design Dazz | 3D Interior Design Studio';
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
-  }, [project?.title]);
+  }, []);
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy link:', err);
+    }
+  };
 
   if (!project && loading) {
     return (
@@ -71,7 +72,7 @@ const ProjectDetails = () => {
           <Link to="/portfolio" className="text-primary underline text-base mb-4 inline-block">
             &larr; Back to Portfolio
           </Link>
-          <ErrorState
+          <ErrorMessage
             message={error || 'Project not found'}
             onRetry={error ? refetch : () => window.location.reload()}
           />
@@ -84,14 +85,34 @@ const ProjectDetails = () => {
     <div className="bg-secondary min-h-screen w-full">
       <div className="max-w-4xl mx-auto p-6">
         {/* Header */}
-        <div className="flex flex-col items-start gap-1 mb-8">
+        <div className="flex flex-col items-start gap-2 mb-8">
           <Link
             to="/portfolio"
             className="text-primary underline text-base hover:text-primary/80 transition-colors"
           >
             &larr; Back to Portfolio
           </Link>
-          <h1 className="text-4xl md:text-5xl font-bold text-primary mt-2">{project.title}</h1>
+          <div className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-1">
+            <h1 className="text-4xl md:text-5xl font-bold text-primary">{project.title}</h1>
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="self-start sm:self-center inline-flex items-center gap-2 bg-white text-primary border border-primary/20 px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary hover:text-white transition-colors duration-200 cursor-pointer shrink-0"
+              aria-label="Copy project link"
+            >
+              {copied ? (
+                <>
+                  <FaCheck className="text-xs" />
+                  <span>Link Copied</span>
+                </>
+              ) : (
+                <>
+                  <FaLink className="text-xs" />
+                  <span>Share</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Image Carousel */}

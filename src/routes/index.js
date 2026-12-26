@@ -4,6 +4,7 @@ import Spaces from '../pages/Spaces';
 import About from '../pages/About';
 import Contact from '../pages/Contact';
 import ProjectDetails from '../pages/ProjectDetails';
+import NotFound from '../pages/NotFound';
 
 export const routes = [
   {
@@ -33,5 +34,9 @@ export const routes = [
   {
     path: '/contact',
     element: Contact,
+  },
+  {
+    path: '*',
+    element: NotFound,
   },
 ];

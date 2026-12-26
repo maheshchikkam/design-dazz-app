@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export default function Home() {
+  useDocumentTitle();
+
   return (
     <div className="bg-secondary">
       {/* Hero Section */}
@@ -21,7 +24,7 @@ export default function Home() {
           <img
             src="https://static.wixstatic.com/media/c837a6_dd175849cd9f4e3db86a04ab14f9f617~mv2.jpg/v1/crop/x_0,y_1120,w_4480,h_4480/fill/w_628,h_628,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/shutterstock_1922829893.jpg"
             alt="Design Dazz Interior Design"
-            loading="lazy"
+            fetchPriority="high"
             className="w-full h-full object-cover min-h-[300px] md:min-h-[500px]"
           />
         </div>
@@ -42,6 +45,8 @@ export default function Home() {
             <img
               src="/founder-new.png"
               alt="Sandhya Puppala"
+              loading="lazy"
+              decoding="async"
               className="w-56 h-72 md:w-64 md:h-[22rem] rounded-2xl object-cover object-top shadow-xl border-4 border-white"
             />
           </div>
@@ -69,18 +74,25 @@ export default function Home() {
             src="https://static.wixstatic.com/media/c837a6_7c584dbe8daf4cbfab69251295b930fb~mv2.jpg/v1/fill/w_1996,h_1462,al_b,q_90,usm_0.66_1.00_0.01,enc_avif,quality_auto/c837a6_7c584dbe8daf4cbfab69251295b930fb~mv2.jpg"
             alt="Design Dazz Portfolio"
             loading="lazy"
+            decoding="async"
             className="w-full rounded-lg shadow-lg"
           />
         </div>
       </div>
 
-      {/* View Portfolio Link */}
-      <div className="text-center pb-12">
+      {/* CTA Links */}
+      <div className="flex flex-wrap items-center justify-center gap-4 px-6 pb-12">
         <Link
           to="/portfolio"
           className="inline-block bg-primary text-white px-8 py-3 rounded-lg font-semibold hover:bg-brown transition-colors duration-300 text-lg shadow-md"
         >
           View Portfolio
+        </Link>
+        <Link
+          to="/spaces"
+          className="inline-block bg-white text-primary border border-primary/30 px-8 py-3 rounded-lg font-semibold hover:bg-primary hover:text-white transition-colors duration-300 text-lg shadow-sm"
+        >
+          Browse by Space
         </Link>
       </div>
     </div>
