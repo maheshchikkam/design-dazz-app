@@ -23,7 +23,7 @@ export default function Contact() {
 
         {/* Main Content Grid */}
         <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 text-center">
+          <div className="w-full max-w-md mx-auto text-center">
             {/* Contact Information */}
             <div className="space-y-8">
               <div>
@@ -32,10 +32,10 @@ export default function Contact() {
                 </h2>
 
                 {/* Contact Items */}
-                <div className="space-y-6">
+                <div className="space-y-8 text-center">
                   {/* Phone */}
-                  <div className="flex items-center space-x-4">
-                    <div className="bg-primary p-3 rounded-full">
+                  <div className="flex flex-col items-center space-y-2">
+                    <div className="bg-primary p-3 rounded-full shrink-0">
                       <FaPhone className="text-white text-lg" />
                     </div>
                     <div>
@@ -46,8 +46,8 @@ export default function Contact() {
                   </div>
 
                   {/* Email */}
-                  <div className="flex items-center space-x-4">
-                    <div className="bg-primary p-3 rounded-full">
+                  <div className="flex flex-col items-center space-y-2">
+                    <div className="bg-primary p-3 rounded-full shrink-0">
                       <FaEnvelope className="text-white text-lg" />
                     </div>
                     <div>
@@ -58,8 +58,8 @@ export default function Contact() {
                   </div>
 
                   {/* Address */}
-                  <div className="flex items-center space-x-4">
-                    <div className="bg-primary p-3 rounded-full">
+                  <div className="flex flex-col items-center space-y-2">
+                    <div className="bg-primary p-3 rounded-full shrink-0">
                       <FaMapMarkerAlt className="text-white text-lg" />
                     </div>
                     <div>
@@ -71,8 +71,8 @@ export default function Contact() {
                   </div>
 
                   {/* Business Hours */}
-                  <div className="flex items-center space-x-4">
-                    <div className="bg-primary p-3 rounded-full">
+                  <div className="flex flex-col items-center space-y-2">
+                    <div className="bg-primary p-3 rounded-full shrink-0">
                       <FaClock className="text-white text-lg" />
                     </div>
                     <div>

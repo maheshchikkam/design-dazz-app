@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
+import { FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import ImageCarousel from '../components/features/ImageCarousel';
 import ProjectInfo from '../components/features/ProjectInfo';
 import ProjectTags from '../components/features/ProjectTags';
-
-const PORTFOLIO_API_URL =
-  'https://pub-20461b09c2564483b3f614a9f86ce669.r2.dev/project-details.json';
+import { usePortfolio } from '../hooks/usePortfolio';
 
 const LoadingFallback = () => (
   <div className="animate-pulse space-y-6">
@@ -19,8 +18,9 @@ const ErrorState = ({ message, onRetry }) => (
   <div className="bg-red-100 border border-red-400 text-red-700 px-6 py-4 rounded-lg text-center">
     <p className="mb-4">{message}</p>
     <button
+      type="button"
       onClick={onRetry}
-      className="bg-red-700 text-white px-4 py-2 rounded hover:bg-red-800 transition-colors duration-300"
+      className="bg-red-700 text-white px-4 py-2 rounded hover:bg-red-800 transition-colors duration-300 cursor-pointer"
     >
       Retry
     </button>
@@ -30,39 +30,31 @@ const ErrorState = ({ message, onRetry }) => (
 const ProjectDetails = () => {
   const { projectId } = useParams();
   const location = useLocation();
-  const passedProject = location.state?.project;
+  const { portfolioItems, loading, error, refetch } = usePortfolio();
 
-  const [project, setProject] = useState(passedProject || null);
-  const [loading, setLoading] = useState(!passedProject);
-  const [error, setError] = useState(null);
-  const [imagesLoaded, setImagesLoaded] = useState(false);
+  const currentIndex = portfolioItems.findIndex((p) => String(p.id) === String(projectId));
+  const passedProject =
+    location.state?.project && String(location.state.project.id) === String(projectId)
+      ? location.state.project
+      : null;
+
+  const project = currentIndex !== -1 ? portfolioItems[currentIndex] : passedProject;
+  const prevProject = currentIndex > 0 ? portfolioItems[currentIndex - 1] : null;
+  const nextProject =
+    currentIndex !== -1 && currentIndex < portfolioItems.length - 1
+      ? portfolioItems[currentIndex + 1]
+      : null;
 
   useEffect(() => {
-    if (project) return; // already have project from navigation state
-
-    const fetchProject = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const res = await fetch(PORTFOLIO_API_URL);
-        if (!res.ok) throw new Error(`Failed to fetch projects: ${res.statusText}`);
-        const projects = await res.json();
-        const sortedProjects = projects.sort((a, b) => b.id - a.id);
-        const found = sortedProjects.find((p) => p.id === Number(projectId));
-        if (!found) throw new Error('Project not found');
-        setProject(found);
-      } catch (err) {
-        console.error('ProjectDetails fetch error:', err);
-        setError(err.message || 'Failed to load project');
-      } finally {
-        setLoading(false);
-      }
+    if (project?.title) {
+      document.title = `${project.title} | Design Dazz`;
+    }
+    return () => {
+      document.title = 'Design Dazz | 3D Interior Design Studio';
     };
+  }, [project?.title]);
 
-    fetchProject();
-  }, [projectId, project]);
-
-  if (loading) {
+  if (!project && loading) {
     return (
       <div className="bg-secondary min-h-screen w-full">
         <div className="max-w-4xl mx-auto p-6">
@@ -72,7 +64,7 @@ const ProjectDetails = () => {
     );
   }
 
-  if (error || !project) {
+  if (!project) {
     return (
       <div className="bg-secondary min-h-screen w-full">
         <div className="max-w-4xl mx-auto p-6">
@@ -81,7 +73,7 @@ const ProjectDetails = () => {
           </Link>
           <ErrorState
             message={error || 'Project not found'}
-            onRetry={() => window.location.reload()}
+            onRetry={error ? refetch : () => window.location.reload()}
           />
         </div>
       </div>
@@ -103,32 +95,16 @@ const ProjectDetails = () => {
         </div>
 
         {/* Image Carousel */}
-        <div className="mb-8 relative">
-          <ImageCarousel
-            images={project.allImages || (project.image ? [project.image] : [])}
-            onAllLoaded={() => setImagesLoaded(true)}
-          />
-
-          {/* Loading mask while images are preloading */}
-          {!imagesLoaded && (
-            <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60">
-              <div className="text-white text-center p-4 rounded">
-                <div className="mb-2">Loading images...</div>
-                <div className="h-2 w-48 bg-white/30 rounded overflow-hidden">
-                  <div className="h-full bg-white animate-[loading_1.5s_linear_infinite]" />
-                </div>
-              </div>
-            </div>
-          )}
+        <div className="mb-8">
+          <ImageCarousel images={project.allImages || (project.image ? [project.image] : [])} />
         </div>
 
-        {/* Project Info */}
+        {/* Project Info (3-column strip) */}
         <div className="mb-8">
           <ProjectInfo
             location={project.location}
             category={project.category}
             year={project.year}
-            budget={project.budget}
           />
         </div>
 
@@ -142,6 +118,47 @@ const ProjectDetails = () => {
         {project.tags && project.tags.length > 0 && (
           <div className="mb-8">
             <ProjectTags tags={project.tags} />
+          </div>
+        )}
+
+        {/* Previous / Next Project Navigation */}
+        {(prevProject || nextProject) && (
+          <div className="flex flex-col sm:flex-row justify-between gap-4 mb-8">
+            {prevProject ? (
+              <Link
+                to={`/portfolio/${prevProject.id}`}
+                state={{ project: prevProject }}
+                className="flex items-center gap-3 bg-white rounded-lg shadow-sm px-5 py-4 hover:shadow-md transition-shadow duration-200 group sm:max-w-[48%]"
+              >
+                <FaChevronLeft className="text-primary shrink-0 group-hover:-translate-x-0.5 transition-transform" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-brown/60">
+                    Previous Project
+                  </p>
+                  <p className="text-primary font-semibold truncate">{prevProject.title}</p>
+                </div>
+              </Link>
+            ) : (
+              <div />
+            )}
+
+            {nextProject ? (
+              <Link
+                to={`/portfolio/${nextProject.id}`}
+                state={{ project: nextProject }}
+                className="flex items-center justify-end gap-3 bg-white rounded-lg shadow-sm px-5 py-4 hover:shadow-md transition-shadow duration-200 group sm:max-w-[48%] text-right ml-auto"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-brown/60">
+                    Next Project
+                  </p>
+                  <p className="text-primary font-semibold truncate">{nextProject.title}</p>
+                </div>
+                <FaChevronRight className="text-primary shrink-0 group-hover:translate-x-0.5 transition-transform" />
+              </Link>
+            ) : (
+              <div />
+            )}
           </div>
         )}
 
