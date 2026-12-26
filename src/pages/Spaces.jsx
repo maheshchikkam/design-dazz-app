@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import { IoClose } from 'react-icons/io5';
@@ -12,6 +12,15 @@ import Watermark from '../components/common/Watermark';
 const SpaceCard = ({ item, onOpenLightbox }) => {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const imgRef = useRef(null);
+
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setImageLoaded(true);
+      setImageError(false);
+    }
+  }, [item.imageUrl]);
 
   const handleImageLoad = () => {
     setImageLoaded(true);
@@ -29,31 +38,31 @@ const SpaceCard = ({ item, onOpenLightbox }) => {
       onClick={() => !imageError && onOpenLightbox()}
       disabled={imageError}
       aria-label={`Preview ${item.spaceLabel}${item.projectTitle ? ` from ${item.projectTitle}` : ''}`}
-      className={`block w-full text-left bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300 group relative ${
+      className={`block w-full h-72 text-left bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300 group relative ${
         imageError ? 'cursor-default' : 'cursor-zoom-in'
       }`}
     >
-      {!imageLoaded && <div className="w-full h-72 bg-gray-200 animate-pulse" />}
-      {imageError && (
-        <div className="w-full h-72 bg-gray-300 flex items-center justify-center">
+      {!imageLoaded && <div className="absolute inset-0 bg-gray-200 animate-pulse" />}
+      {imageError ? (
+        <div className="absolute inset-0 bg-gray-300 flex items-center justify-center">
           <span className="text-gray-600 text-sm text-center px-4">Image failed to load</span>
         </div>
+      ) : (
+        <img
+          ref={imgRef}
+          src={item.imageUrl}
+          alt={`${item.spaceLabel}${item.projectTitle ? ` - ${item.projectTitle}` : ''}`}
+          onLoad={handleImageLoad}
+          onError={handleImageError}
+          onContextMenu={(e) => e.preventDefault()}
+          draggable="false"
+          className={`w-full h-full object-cover select-none pointer-events-none [-webkit-touch-callout:none] group-hover:scale-105 transition-transform duration-300 ${
+            imageLoaded ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
       )}
-      <img
-        src={item.imageUrl}
-        alt={`${item.spaceLabel}${item.projectTitle ? ` - ${item.projectTitle}` : ''}`}
-        loading="lazy"
-        decoding="async"
-        onLoad={handleImageLoad}
-        onError={handleImageError}
-        onContextMenu={(e) => e.preventDefault()}
-        draggable="false"
-        className={`w-full h-72 object-cover select-none pointer-events-none [-webkit-touch-callout:none] group-hover:scale-105 transition-transform duration-300 ${
-          !imageLoaded || imageError ? 'hidden' : 'block'
-        }`}
-      />
 
-      <Watermark size="sm" />
+      {imageLoaded && !imageError && <Watermark size="sm" />}
 
       {/* Space Badge */}
       <div className="absolute top-4 right-4 z-20">

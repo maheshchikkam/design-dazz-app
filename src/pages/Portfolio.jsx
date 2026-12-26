@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FaMapMarkerAlt, FaCalendarAlt } from 'react-icons/fa';
 import { usePortfolio } from '../hooks/usePortfolio';
@@ -52,7 +52,16 @@ const getFilterCategory = (item) => {
 const PortfolioCard = ({ item }) => {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const imgRef = useRef(null);
   const categoryKey = getFilterCategory(item);
+
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setImageLoaded(true);
+      setImageError(false);
+    }
+  }, [item.image]);
 
   const handleImageLoad = () => {
     setImageLoaded(true);
@@ -70,30 +79,30 @@ const PortfolioCard = ({ item }) => {
       <Link
         to={`/portfolio/${item.id}`}
         state={{ project: item }}
-        className="relative block overflow-hidden"
+        className="relative block h-64 overflow-hidden bg-gray-100"
         aria-label={`View ${item.title}`}
       >
-        {!imageLoaded && <div className="w-full h-64 bg-gray-200 animate-pulse" />}
-        {imageError && (
-          <div className="w-full h-64 bg-gray-300 flex items-center justify-center">
+        {!imageLoaded && <div className="absolute inset-0 bg-gray-200 animate-pulse" />}
+        {imageError ? (
+          <div className="absolute inset-0 bg-gray-300 flex items-center justify-center">
             <span className="text-gray-600 text-sm text-center px-4">Image failed to load</span>
           </div>
+        ) : (
+          <img
+            ref={imgRef}
+            src={item.image}
+            alt={item.title}
+            onLoad={handleImageLoad}
+            onError={handleImageError}
+            onContextMenu={(e) => e.preventDefault()}
+            draggable="false"
+            className={`w-full h-full object-cover select-none pointer-events-none [-webkit-touch-callout:none] group-hover:scale-105 transition-transform duration-300 ${
+              imageLoaded ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
         )}
-        <img
-          src={item.image}
-          alt={item.title}
-          loading="lazy"
-          decoding="async"
-          onLoad={handleImageLoad}
-          onError={handleImageError}
-          onContextMenu={(e) => e.preventDefault()}
-          draggable="false"
-          className={`w-full h-64 object-cover select-none pointer-events-none [-webkit-touch-callout:none] group-hover:scale-105 transition-transform duration-300 ${
-            !imageLoaded || imageError ? 'hidden' : 'block'
-          }`}
-        />
 
-        <Watermark size="sm" />
+        {imageLoaded && !imageError && <Watermark size="sm" />}
 
         {/* Category Badge */}
         <div className="absolute top-4 right-4 z-10">

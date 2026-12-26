@@ -8,11 +8,11 @@ export const PortfolioProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const fetchPortfolioData = useCallback(async (signal) => {
+  const fetchPortfolioData = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await fetch(PORTFOLIO_API_URL, { signal });
+      const response = await fetch(PORTFOLIO_API_URL);
 
       if (!response.ok) {
         throw new Error(`Failed to fetch portfolio data: ${response.statusText}`);
@@ -22,23 +22,14 @@ export const PortfolioProvider = ({ children }) => {
       const items = Array.isArray(data) ? data : data.projects || [];
       setPortfolioItems([...items].sort((a, b) => Number(b.id) - Number(a.id)));
     } catch (err) {
-      if (err.name === 'AbortError') return;
       setError(err.message || 'Failed to load portfolio data. Please try again later.');
       console.error('Portfolio fetch error:', err);
     } finally {
-      if (!signal?.aborted) {
-        setLoading(false);
-      }
+      setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetchPortfolioData(controller.signal);
-    return () => controller.abort();
-  }, [fetchPortfolioData]);
-
-  const refetch = useCallback(() => {
     fetchPortfolioData();
   }, [fetchPortfolioData]);
 
@@ -52,10 +43,10 @@ export const PortfolioProvider = ({ children }) => {
       portfolioItems,
       loading,
       error,
-      refetch,
+      refetch: fetchPortfolioData,
       getSpaceItems,
     }),
-    [portfolioItems, loading, error, refetch, getSpaceItems]
+    [portfolioItems, loading, error, fetchPortfolioData, getSpaceItems]
   );
 
   return <PortfolioContext.Provider value={value}>{children}</PortfolioContext.Provider>;
